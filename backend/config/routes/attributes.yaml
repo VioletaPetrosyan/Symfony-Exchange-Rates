@@ -1,0 +1,3 @@
+cache:
+    resource: '../src/Controller/'
+    type: attribute

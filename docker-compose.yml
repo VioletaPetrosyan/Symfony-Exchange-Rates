@@ -1,0 +1,110 @@
+services:
+  php:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+    container_name: exchange-rates-php
+    restart: unless-stopped
+    volumes:
+      - ./backend:/var/www/backend
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    environment:
+      APP_ENV: dev
+      APP_SECRET: ${APP_SECRET:-change_me_in_production}
+      DATABASE_URL: mysql://app_user:app_password@mysql:3306/exchange_rates?serverVersion=8.0
+      REDIS_DSN: redis://redis:6379
+      CBR_URL: http://www.cbr.ru/scripts/XML_daily.asp
+    networks:
+      - exchange-rates
+
+  nginx:
+    build:
+      context: .
+      dockerfile: docker/nginx/Dockerfile
+    container_name: exchange-rates-nginx
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    volumes:
+      - ./backend:/var/www/backend
+    depends_on:
+      - php
+    networks:
+      - exchange-rates
+
+  mysql:
+    image: mysql:8.0
+    container_name: exchange-rates-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root_password
+      MYSQL_DATABASE: exchange_rates
+      MYSQL_USER: app_user
+      MYSQL_PASSWORD: app_password
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - exchange-rates
+
+  redis:
+    image: redis:7-alpine
+    container_name: exchange-rates-redis
+    restart: unless-stopped
+    ports:
+      - "6380:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - exchange-rates
+
+  frontend:
+    image: node:20-alpine
+    container_name: exchange-rates-frontend
+    working_dir: /app
+    volumes:
+      - ./frontend:/app
+    ports:
+      - "3000:3000"
+    command: sh -c "npm install && npm start"
+    environment:
+      - REACT_APP_API_BASE_URL=http://localhost:8080/api
+      - WATCHPACK_POLLING=true
+    depends_on:
+      - nginx
+    networks:
+      - exchange-rates
+
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: exchange-rates-phpmyadmin
+    restart: unless-stopped
+    ports:
+      - "8081:80"
+    environment:
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+      MYSQL_ROOT_PASSWORD: root_password
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - exchange-rates
+
+volumes:
+  mysql_data:
+  redis_data:
+
+networks:
+  exchange-rates:
+    driver: bridge

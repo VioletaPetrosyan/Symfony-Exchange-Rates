@@ -1,0 +1,32 @@
+# Dependencies
+/vendor/
+/node_modules/
+
+# Symfony
+/backend/var/
+/backend/vendor/
+/backend/.env.local
+/backend/.env.local.php
+/backend/.env.*.local
+
+# Frontend
+/frontend/node_modules/
+/frontend/build/
+
+# Docker volumes
+mysql_data/
+redis_data/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log

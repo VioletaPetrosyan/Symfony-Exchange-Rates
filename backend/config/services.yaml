@@ -1,0 +1,19 @@
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+
+    App\:
+        resource: '../src/'
+        exclude:
+            - '../src/DependencyInjection/'
+            - '../src/Entity/'
+            - '../src/Kernel.php'
+
+    App\Service\CbrXmlParser:
+        arguments:
+            $cbrUrl: '%env(CBR_URL)%'
+
+    App\Service\RateSyncService:
+        arguments:
+            $cbrUrl: '%env(CBR_URL)%'
